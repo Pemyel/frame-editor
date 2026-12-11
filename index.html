@@ -1397,6 +1397,7 @@
     <button class="btn" id="rmImg" data-a="rmImg" data-tip="Reset image (remove from canvas)"></button>
     <div class="sp"></div>
     <div class="seg" id="sizes"></div>
+    <div class="seg" id="pages" style="display:none" data-tip="Each page keeps its own image and texts"><button data-pg="0">Page 1</button><button data-pg="1">Page 2</button></div>
     <button class="btn" id="sidePos" data-tip="Switch sidebar to left (Ctrl+B)"></button>
     <button class="btn" id="exp" data-tip="Download PNG (Ctrl+S)"></button>
   </header>
@@ -1443,9 +1444,10 @@
       rst: '<path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41m-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9"/> <path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5 5 0 0 0 8 3M3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9z"/>',
       imgOff: '<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/> <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708"/>',
       sideL: '<path d="M0 3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm5-1v12h9a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1zM4 2H2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h2z"/>',
-      sideR: '<path d="M16 3a2 2 0 0 0-2-2H2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2zm-5-1v12H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 0h2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-2z"/>'
+      sideR: '<path d="M16 3a2 2 0 0 0-2-2H2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2zm-5-1v12H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 0h2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-2z"/>',
+      ital: '<path d="M7.991 11.674 9.53 4.455c.123-.595.246-.71 1.347-.807l.11-.52H7.211l-.11.52c1.06.096 1.128.212 1.005.807L6.57 11.674c-.123.595-.246.71-1.346.806l-.11.52h3.774l.11-.52c-1.06-.095-1.129-.211-1.006-.806z"/>'
     };
-    const SZ = { T1: [584, 754], T2: [584, 754], T3: [585, 821] };
+    const SZ = { T1: [584, 754], T2: [584, 754], T3: [585, 821], Profile: [2760, 1718] };
     /* FONTS_LIST_START */
     const FONTS = ["Activists Regular", "Amaranth Italic", "Amaranth Regular", "Arya Bold", "Arya Regular", "Ballet Regular VariableFont opsz", "Birthstone Regular", "BodoniModa Italic VariableFont opsz,wght", "Cambria Font For Windows", "Chiller", "Cinzel VariableFont wght", "EduAUVICWANTPre VariableFont wght", "Ephesis Regular", "FrederickatheGreat Regular", "georgia", "gg sans Bold", "gg sans Semibold", "IMFellEnglishSC Regular", "Signature Creek", "Steelfish Bd", "Steelfish Bd It", "Steelfish Rg", "Vinetric", "Workbench Regular VariableFont BLED,SCAN"];
     /* FONTS_LIST_END */
@@ -1497,6 +1499,28 @@
     const T1F = { Print: { font: 'Cambria Font For Windows', fs: 34, bold: true }, Name: { font: 'Arya Bold', fs: 36, bold: false } };
     const T2F = { Print: { font: 'Birthstone Regular', fs: 69, bold: false }, Name: { font: 'Ephesis Regular', fs: 98, bold: false } };
 
+    // Profile preset: two pages, each keeping its own image, texts and undo history.
+    // Defaults were measured from the 2760x1718 profile layout. 01/02/03 and "MY STICKERS" are part of the image.
+    const PSIL = { hex: '#d2d2d2', g2: '#9b9b9b' }; // silver top-to-bottom gradient used on page 2
+    const PL = (k, label, text, font, fs, x, y, al, o) => ({ k, label, on: true, text, font, fs, ang: 0, x, y, al, mir: false, hex: '#ffffff', g2: '', bold: false, it: false, ...o });
+    const PDEF = [
+      [
+        PL('Name', 'Name', 'PEMYEL', 'gg sans Bold', 82, 1813, 269, 'left', { hex: '#262626' }),
+        PL('Role', 'Role', 'INTERN', 'gg sans Bold', 48, 1814, 357, 'left', { hex: '#262626' }),
+        PL('Joined', 'Joined', 'JOINED 2024.12.05', 'gg sans Bold', 30, 1816, 424, 'left', { hex: '#262626' }),
+        PL('Bio', 'Bio', 'Just a test Just a test Just a test Just a test Just a test Just a test Just a t', 'gg sans Semibold', 48, 1954, 549, 'center', { hex: '#747474', it: true, mw: 860, lh: 1.08 })
+      ],
+      [
+        PL('Spawns', 'Spawns', 'SPAWNS', 'gg sans Bold', 64, 417, 398, 'left', PSIL),
+        PL('SpawnsN', 'Spawns #', '45', 'gg sans Bold', 161, 1257, 489, 'right', PSIL),
+        PL('Claims', 'Claims', 'CLAIMS', 'gg sans Bold', 64, 417, 808, 'left', PSIL),
+        PL('ClaimsN', 'Claims #', '16', 'gg sans Bold', 161, 1257, 899, 'right', PSIL),
+        PL('Burned', 'Burned', 'BURNED', 'gg sans Bold', 64, 418, 1217, 'left', PSIL),
+        PL('BurnedN', 'Burned #', '1', 'gg sans Bold', 161, 1257, 1308, 'right', PSIL)
+      ]
+    ];
+    const clone = o => JSON.parse(JSON.stringify(o));
+
     const cv = $('#cv'), ov = $('#ov'), ctx = cv.getContext('2d'), octx = ov.getContext('2d');
     const tmp = document.createElement('canvas'), tx = tmp.getContext('2d', { willReadFrequently: true });
     const pcv = document.createElement('canvas'), pctx = pcv.getContext('2d', { willReadFrequently: true });
@@ -1540,9 +1564,36 @@
       });
     }
 
+    // The page-specific fields live on the tab while that page is shown, and are parked in t.pages[] otherwise.
+    const PF = ['img', 'sm', 'pal', 'layers', 'sel', 'hist', 'hp'];
+    function mkProfile() {
+      const [w, h] = SZ.Profile;
+      const pages = PDEF.map(d => init({ size: 'Profile', img: null, sm: null, pal: [], sel: 0, layers: clone(d) }));
+      const t = { id: 2, size: 'Profile', w, h, page: 0, pages };
+      PF.forEach(k => t[k] = pages[0][k]);
+      PDEF.flat().forEach(l => document.fonts.load(fontStr(l)).then(() => render(), () => { }));
+      return t
+    }
+
     const T = () => tab;
     const L = () => { const t = T(); return t ? t.layers[t.sel] : null; };
-    const fontStr = l => `${l.bold ? 'bold ' : ''}${l.fs}px "${l.font}", serif`;
+    const fontStr = l => `${l.it ? 'italic ' : ''}${l.bold ? 'bold ' : ''}${l.fs}px "${l.font}", serif`;
+    const lineH = l => Math.round(l.fs * (l.lh || 1.13));
+    // Layers with a wrap width (the profile bio) break into lines that fit l.mw; everything else is one line.
+    function wrapLines(c, l) {
+      if (!(l.mw > 0) || !l.text) return [l.text || ''];
+      c.font = fontStr(l);
+      const fits = s => c.measureText(s).width <= l.mw, out = [];
+      let cur = '';
+      for (let w of l.text.split(/\s+/).filter(Boolean)) {
+        if (cur && fits(cur + ' ' + w)) { cur += ' ' + w; continue }
+        if (cur) out.push(cur);
+        while (w.length > 1 && !fits(w)) { let n = w.length - 1; while (n > 1 && !fits(w.slice(0, n))) n--; out.push(w.slice(0, n)); w = w.slice(n) }
+        cur = w
+      }
+      if (cur) out.push(cur);
+      return out.length ? out : ['']
+    }
 
     function imgRect(t) {
       if (!t.img) return null;
@@ -1559,14 +1610,14 @@
     // The game anchors text from the font's own metrics, so we do the same instead of using fixed fudge values:
     //  - Y: baseline sits at Y + (font ascender height / 2)
     //  - X (center alignment): the glyph ink, not the advance width, is centered on X
-    function fmet(c, l) {
+    function fmet(c, l, s = l.text) {
       c.font = fontStr(l);
       const m = c.measureText('Hg');
       const A = m.fontBoundingBoxAscent, ok = A > 0;
       let sh = 0, ink = 0, top = 0, L_ = 0, R_ = 0;
-      if (l.text) {
+      if (s) {
         c.textAlign = l.al == 'right' ? 'right' : l.al == 'center' ? 'center' : 'left';
-        const t = c.measureText(l.text);
+        const t = c.measureText(s);
         L_ = t.actualBoundingBoxLeft || 0; R_ = t.actualBoundingBoxRight || 0;
         ink = Math.max(0, t.actualBoundingBoxDescent || 0);
         top = Math.max(0, t.actualBoundingBoxAscent || 0);
@@ -1582,7 +1633,7 @@
     let snapGuide = null;
     // Offsets (from the anchor) of the visible text's left / centre / right and top / middle / bottom, after rotation + mirror.
     function inkOffsets(l) {
-      const m = fmet(tx, l), a = -l.ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), mr = l.mir ? -1 : 1;
+      const m = wrapLines(tx, l).length > 1 ? (b => ({ il: b[0] + 8, ir: b[2] - 8, it: b[1] + 4, ib: b[3] - 4 }))(box(l)) : fmet(tx, l), a = -l.ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), mr = l.mir ? -1 : 1;
       const pts = [[m.il, m.it], [m.ir, m.it], [m.ir, m.ib], [m.il, m.ib]].map(([x, y]) => [mr * x * cs - y * sn, mr * x * sn + y * cs]);
       const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), mn = Math.min(...xs), mx = Math.max(...xs), yn = Math.min(...ys), ym = Math.max(...ys);
       return { x: [mn, (mn + mx) / 2, mx], y: [yn, (yn + ym) / 2, ym] }
@@ -1614,7 +1665,19 @@
       octx.stroke(); octx.restore()
     }
 
-    function drawLayer(c, l) { const m = fmet(c, l); c.save(); c.translate(l.x, l.y); c.rotate(-l.ang * Math.PI / 180); c.scale(l.mir ? -1 : 1, 1); c.font = fontStr(l); c.textAlign = l.al; c.textBaseline = 'alphabetic'; c.fillText(l.text, m.sh, m.base); c.restore() }
+    function drawLayer(c, l) {
+      const ls = wrapLines(c, l), n = ls.length, lh = lineH(l);
+      c.save(); c.translate(l.x, l.y); c.rotate(-l.ang * Math.PI / 180); c.scale(l.mir ? -1 : 1, 1);
+      ls.forEach((s, i) => {
+        const m = fmet(c, l, s), dy = (i - (n - 1) / 2) * lh;
+        c.font = fontStr(l); c.textAlign = l.al; c.textBaseline = 'alphabetic';
+        // Optional two-colour vertical gradient across the line's visible letters (top = hex, bottom = g2).
+        if (l.g2 && isHex(l.g2) && m.ib - m.it >= 1) { const g = c.createLinearGradient(0, m.it + dy, 0, m.ib + dy); g.addColorStop(0, l.hex); g.addColorStop(1, l.g2); c.fillStyle = g }
+        else c.fillStyle = l.hex;
+        c.fillText(s, m.sh, m.base + dy)
+      });
+      c.restore()
+    }
     let _p; function pat() { if (_p) return _p; const q = Math.round(12 * dpr), c = document.createElement('canvas'); c.width = c.height = q * 2; const x = c.getContext('2d'); x.fillStyle = '#27272c'; x.fillRect(0, 0, q * 2, q * 2); x.fillStyle = '#1d1d21'; x.fillRect(0, 0, q, q); x.fillRect(q, q, q, q); return _p = ctx.createPattern(c, 'repeat') }
 
     function base(c, t, ck) {
@@ -1629,12 +1692,13 @@
 
     function paintNative(c, t) {
       c.setTransform(1, 0, 0, 1, 0, 0); base(c, t); if (tmp.width != t.w || tmp.height != t.h) { tmp.width = t.w; tmp.height = t.h }
-      t.layers.forEach(l => { if (!l.on || !l.text) return; tx.clearRect(0, 0, t.w, t.h); tx.fillStyle = l.hex; drawLayer(tx, l); const d = tx.getImageData(0, 0, t.w, t.h), a = d.data; for (let i = 3; i < a.length; i += 4)a[i] = a[i] > 127 ? 255 : 0; tx.putImageData(d, 0, 0); c.drawImage(tmp, 0, 0) })
+      // Card frames mimic the bot's hard-edged (non-antialiased) text; the profile renders smooth text.
+      t.layers.forEach(l => { if (!l.on || !l.text) return; if (t.pages) { drawLayer(c, l); return } tx.clearRect(0, 0, t.w, t.h); tx.fillStyle = l.hex; drawLayer(tx, l); const d = tx.getImageData(0, 0, t.w, t.h), a = d.data; for (let i = 3; i < a.length; i += 4)a[i] = a[i] > 127 ? 255 : 0; tx.putImageData(d, 0, 0); c.drawImage(tmp, 0, 0) })
     }
 
     let ct; const sched = () => { clearTimeout(ct); ct = setTimeout(commit, 350) };
     function commit() { const t = T(); if (!t) return; const j = J(t), h = t.hist[t.hp]; if (j == h.j && t.img == h.img) return; t.hist = t.hist.slice(0, t.hp + 1); t.hist.push({ j, img: t.img }); if (t.hist.length > 100) t.hist.shift(); t.hp = t.hist.length - 1; sync() }
-    function undo(d) { clearTimeout(ct); commit(); const t = T(); if (!t) return; const p = t.hp + d; if (p < 0 || p >= t.hist.length) return; t.hp = p; const h = t.hist[p], o = JSON.parse(h.j); t.layers = o.layers; t.size = o.size;[t.w, t.h] = SZ[o.size]; t.img = h.img; if (t.img && !t.sm) prep(t); t.sel = Math.min(t.sel, 1); fit() }
+    function undo(d) { clearTimeout(ct); commit(); const t = T(); if (!t) return; const p = t.hp + d; if (p < 0 || p >= t.hist.length) return; t.hp = p; const h = t.hist[p], o = JSON.parse(h.j); t.layers = o.layers; t.size = o.size;[t.w, t.h] = SZ[o.size]; t.img = h.img; if (t.img && !t.sm) prep(t); t.sel = Math.min(t.sel, t.layers.length - 1); fit() }
 
     let lockPath;
     try {
@@ -1737,6 +1801,7 @@
     }
 
     const lin = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4) }, lum = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]), cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05) };
+    const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     const hx = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
     function prep(t) {
@@ -1812,6 +1877,13 @@
     }
 
     function box(l) {
+      const ls = wrapLines(tx, l);
+      if (ls.length > 1) {
+        tx.font = fontStr(l);
+        const w = Math.max(...ls.map(s => tx.measureText(s).width)), x = l.al == 'left' ? 0 : l.al == 'right' ? -w : -w / 2;
+        const hh = (ls.length - 1) * lineH(l) / 2 + l.fs * .62, o = fmet(tx, l, ls[0]).mid;
+        return [x - 8, -hh - 4 + o, x + w + 8, hh + 4 + o]
+      }
       tx.font = fontStr(l);
       const fm = fmet(tx, l); tx.font = fontStr(l);
       const w = tx.measureText(l.text || ' ').width, x = (l.al == 'left' ? 0 : l.al == 'right' ? -w : -w / 2) + fm.sh, h = l.fs * .62;
@@ -2030,7 +2102,7 @@
       const [px, py] = pt(e), t = T(), l0 = L(), z = zone(px, py, e.pointerType != 'mouse');
       if (z && z.t == 'rs') { rs = { d: Math.hypot(px - l0.x, py - l0.y) || 1, fs: l0.fs }; drag = null; return }
       if (z && z.t == 'rot') { rt = { a: Math.atan2(py - l0.y, px - l0.x), ang: l0.ang }; drag = null; return }
-      let i = [1, 0].find(i => hit(t.layers[i], px, py));
+      let i = t.layers.map((_, j) => j).reverse().find(j => hit(t.layers[j], px, py));
       if (i == null) i = t.sel;
       t.sel = i;
       const l = t.layers[i];
@@ -2119,13 +2191,15 @@
     }, { passive: false });
 
     const FLD = (k, u, mn) => `<div class="fld"><input type="number" data-k="${k}" ${mn ? 'min="1"' : ''} inputmode="numeric"><i>${u}</i></div>`;
-    $('#side').innerHTML = `<div id="grab"><i></i></div><div id="pillSlot"></div><div id="panel"><div class="grp"><div class="r2" id="lsel"><button class="btn" data-sel="0">Print</button><button class="btn" data-sel="1">Name</button></div></div>
+    $('#side').innerHTML = `<div id="grab"><i></i></div><div id="pillSlot"></div><div id="panel"><div class="grp"><div class="gt" id="pgHead" style="display:none"><span id="pgTitle">Page 1 texts</span><span class="gh-actions"><button class="btn rst-btn" data-rst="page" data-tip="Reset this page's texts to defaults">${I(IC.rst)} Defaults</button></span></div><div class="r2" id="lsel"></div></div>
 <div class="grp" data-g="text"><div class="gt"><span>Text</span><span class="gh-actions"><button class="btn rst-btn" data-rst="text" data-tip="Reset text">${I(IC.rst)}</button><i class="grip" data-grip>${I(IC.grip)}</i></span></div><div style="display:flex;gap:8px"><div class="fld" style="flex:1"><input type="text" data-k="text"></div><button class="btn" data-eye data-tip="Show / hide (H)">${I(IC.eye)}</button></div></div>
 <div class="grp" data-g="typo"><div class="gt"><span>Typography</span><span class="gh-actions"><button class="btn rst-btn" data-rst="typo" data-tip="Reset typography">${I(IC.rst)}</button><i class="grip" data-grip>${I(IC.grip)}</i></span></div><button class="dd" id="fontb"><span></span>${I(IC.chev)}</button>
-<div class="r3">${FLD('fs', 'px', 1)}${FLD('ang', '\u00b0')}<div class="fld"><button class="sw" data-sw data-tip="Palette"></button><input type="text" class="hx" data-k="hex" spellcheck="false" autocapitalize="off"></div></div>
+<div class="r3">${FLD('fs', 'px', 1)}${FLD('ang', '\u00b0')}<div class="fld"><button class="sw" data-sw="hex" data-tip="Palette"></button><input type="text" class="hx" data-k="hex" spellcheck="false" autocapitalize="off"></div></div>
+<div class="r2" id="gradRow"><button class="btn" data-a="grad" data-tip="Two-color gradient, top to bottom">Gradient</button><div class="fld"><button class="sw" data-sw="g2" data-tip="Bottom color"></button><input type="text" class="hx" data-k="g2" spellcheck="false" autocapitalize="off" placeholder="off"></div></div>
 <div class="gt" id="sugt" style="display:none">Suggested colors</div><div id="sug" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-<div style="display:flex;gap:8px"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:1">${[['al-left', 'l', 'Left (L)'], ['al-center', 'c', 'Center (C)'], ['al-right', 'r', 'Right (R)'], ['mir', 'mir', 'Mirror (M)']].map(a => `<button class="btn" data-a="${a[0]}" data-tip="${a[2]}">${I(IC[a[1]])}</button>`).join('')}</div><button class="btn" data-a="pipette" data-tip="Pick color from canvas (I)">${I(IC.pipette)}</button></div></div>
+<div style="display:flex;gap:8px"><div style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;flex:1">${[['al-left', 'l', 'Left (L)'], ['al-center', 'c', 'Center (C)'], ['al-right', 'r', 'Right (R)'], ['mir', 'mir', 'Mirror (M)'], ['ital', 'ital', 'Italic']].map(a => `<button class="btn" data-a="${a[0]}" data-tip="${a[2]}">${I(IC[a[1]])}</button>`).join('')}</div><button class="btn" data-a="pipette" data-tip="Pick color from canvas (I)">${I(IC.pipette)}</button></div></div>
 <div class="grp" data-g="pos"><div class="gt"><span>Position</span><span class="gh-actions"><button class="btn rst-btn" data-rst="pos" data-tip="Reset position">${I(IC.rst)}</button><i class="grip" data-grip>${I(IC.grip)}</i></span></div><div class="r2">${FLD('x', 'X')}${FLD('y', 'Y')}</div>
+<div id="mwRow" data-tip="Text wraps onto a new line past this width">${FLD('mw', 'wrap width', 1)}</div>
 <div class="r2"><button class="btn chip" data-cp="xy">Coordinates<b data-v="xy"></b><span class="ci">${I(IC.cp)}</span></button><button class="btn chip" data-cp="ang">Angle<b data-v="ang"></b><span class="ci">${I(IC.cp)}</span></button><button class="btn chip" data-cp="fs">Font size<b data-v="fs"></b><span class="ci">${I(IC.cp)}</span></button><button class="btn chip" data-cp="hex">Hex<b data-v="hex"></b><span class="ci">${I(IC.cp)}</span></button></div>
 <button class="btn" data-cp="all">${I(IC.cp)} Copy all values</button></div></div>`;
 
@@ -2238,13 +2312,24 @@
     }
     $('#sidePos').onclick = () => setSidePos(sidePos === 'left' ? 'right' : 'left');
 
-    const STEP = { fs: [1, 10], ang: [1, 15], x: [1, 10], y: [1, 10] };
+    const STEP = { fs: [1, 10], ang: [1, 15], x: [1, 10], y: [1, 10], mw: [1, 10] };
     function sync() {
       const t = T(); if (!t) return;
       const l = L(); if (!l) return;
-      document.querySelectorAll('#side [data-k]').forEach(el => { if (document.activeElement != el) el.value = l[el.dataset.k] });
+      const pr = !!t.pages, ls = $('#lsel'), lkey = t.size + '|' + (t.page || 0) + '|' + t.layers.map(x => x.label || x.k).join('|');
+      if (ls.dataset.key != lkey) { ls.dataset.key = lkey; ls.innerHTML = t.layers.map((x, i) => `<button class="btn" data-sel="${i}">${x.label || x.k}</button>`).join('') }
+      $('#pages').style.display = pr ? '' : 'none';
+      $('#pages').querySelectorAll('[data-pg]').forEach(b => b.classList.toggle('on', +b.dataset.pg == t.page));
+      $('#pgHead').style.display = pr ? '' : 'none';
+      if (pr) $('#pgTitle').textContent = `Page ${t.page + 1} texts`;
+      $('#gradRow').style.display = pr ? '' : 'none';
+      $('#mwRow').style.display = l.mw != null ? '' : 'none';
+      { const ib = document.querySelector('[data-a=ital]'); ib.style.display = pr ? '' : 'none'; ib.classList.toggle('on', !!l.it) }
+      document.querySelector('[data-a=grad]').classList.toggle('on', !!l.g2);
+      document.querySelector('[data-k=g2]').disabled = !l.g2;
+      document.querySelectorAll('#side [data-k]').forEach(el => { if (document.activeElement != el) el.value = l[el.dataset.k] ?? '' });
       try { fitAll() } catch (e) { }
-      $('#side .sw').style.background = l.hex; $('#side [data-eye]').classList.toggle('on', l.on);
+      $('#side [data-sw=hex]').style.background = l.hex; $('#side [data-sw=g2]').style.background = l.g2 || 'transparent'; $('#side [data-eye]').classList.toggle('on', l.on);
       document.querySelectorAll('#lsel [data-sel]').forEach(b => b.classList.toggle('on', b.dataset.sel == t.sel));
       document.querySelectorAll('[data-a^=al]').forEach(b => b.classList.toggle('on', l.al == b.dataset.a.slice(3)));
       document.querySelector('[data-a=mir]').classList.toggle('on', l.mir);
@@ -2263,7 +2348,7 @@
 
       const V = { xy: `${l.x}, ${l.y}`, ang: l.ang, fs: l.fs, hex: l.hex.toUpperCase() };
       document.querySelectorAll('[data-v]').forEach(b => b.textContent = V[b.dataset.v]);
-      $('#st').textContent = `${l.k}  (${l.x}, ${l.y})  ${l.ang}\u00b0`;
+      $('#st').textContent = `${pr ? `Page ${t.page + 1} \u00b7 ` : ''}${l.label || l.k}  (${l.x}, ${l.y})  ${l.ang}\u00b0`;
       document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', b.dataset.s == t.size));
       $('#rmImg').disabled = !t.img;
     }
@@ -2273,7 +2358,7 @@
       const el = e.target, k = el.dataset.k; if (!k) return;
       const l = L(); let v = el.value;
       if (el.type == 'number') { if (v === '' || isNaN(+v)) return; v = +v }
-      if (k == 'hex' && !isHex(v)) return;
+      if ((k == 'hex' || k == 'g2') && !isHex(v)) return;
       l[k] = v;
       if (k == 'font') document.fonts.load(fontStr(l)).then(render);
       render()
@@ -2284,8 +2369,17 @@
       e.preventDefault(); const l = L(); l[k] += (e.key == 'ArrowUp' ? 1 : -1) * STEP[k][+e.shiftKey]; el.value = l[k]; render()
     });
 
+    // Profile layers reset to their own measured defaults (by key, on the current page).
+    const pdef = (t, l) => t.pages ? PDEF[t.page].find(d => d.k === l.k) : null;
+    function resetPage() {
+      const t = T(); if (!t.pages) return;
+      t.layers = clone(PDEF[t.page]); t.sel = Math.min(t.sel, t.layers.length - 1);
+      render(); toast(`Page ${t.page + 1} reset to defaults`)
+    }
+
     function resetText() {
-      const t = T(), l = L();
+      const t = T(), l = L(), d = pdef(t, l);
+      if (d) { l.text = d.text; l.on = true; render(); return toast('Reset text') }
       if (l.k === 'Print') l.text = t.size === 'T1' ? '9999' : '999';
       else l.text = 'Name';
       l.on = (t.size === 'T3' && l.k === 'Name') ? false : true;
@@ -2293,7 +2387,8 @@
     }
 
     function resetTypo() {
-      const t = T(), l = L();
+      const t = T(), l = L(), d = pdef(t, l);
+      if (d) { ['font', 'fs', 'bold', 'it', 'hex', 'g2', 'al', 'ang', 'mir', 'mw', 'lh'].forEach(k => { if (k in d) l[k] = d[k] }); render(); return toast('Reset typo') }
       if (t.size === 'T1') {
         const f = T1F[l.k] || { font: defFont(), fs: 34, bold: false };
         l.font = f.font; l.fs = f.fs; l.bold = f.bold;
@@ -2310,7 +2405,8 @@
     }
 
     function resetPos() {
-      const t = T(), l = L();
+      const t = T(), l = L(), d = pdef(t, l);
+      if (d) { l.x = d.x; l.y = d.y; render(); return toast('Reset position') }
       l.x = Math.round(t.w / 2);
       l.y = l.k === 'Print' ? 64 : (t.h - 70);
       render(); toast('Reset position');
@@ -2328,8 +2424,10 @@
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (b.id == 'fontb') return openDD(b);
       if (d.f) return pickFont(d.f);
+      if (d.pg != null) return setPage(+d.pg);
       if (d.rst) {
-        if (d.rst == 'text') resetText();
+        if (d.rst == 'page') resetPage();
+        else if (d.rst == 'text') resetText();
         else if (d.rst == 'typo') resetTypo();
         else if (d.rst == 'pos') resetPos();
         return
@@ -2350,9 +2448,11 @@
       if (a == 'ztool') return toggleZoomTool();
       if (a == 'grid') return openGridPop();
       if (a == 'z100') return zoomMid(1 / zoom);
-      if (a.startsWith('sel')) t.sel = +a[3];
+      if (a.startsWith('sel')) { if (+a[3] < t.layers.length) t.sel = +a[3] }
       else if (a.startsWith('al')) l.al = a.slice(3);
       else if (a == 'mir') l.mir = !l.mir;
+      else if (a == 'ital') l.it = !l.it;
+      else if (a == 'grad') l.g2 = l.g2 ? '' : hx(hex2rgb(l.hex).map(v => v * .74));
       else if (a == 'undo') return undo(-1);
       else if (a == 'redo') return undo(1);
       else if (a == 'zi') return zoomMid(1.25);
@@ -2366,18 +2466,44 @@
     $('#exp').innerHTML = I(IC.dl) + ' <span class="hm">Export</span>';
     $('#sizes').innerHTML = Object.keys(SZ).map(s => `<button data-s="${s}">${s}</button>`).join('');
 
-    function setSize(s) {
-      const t = T(), old = t.size;
-      if (old === s) return;
-      t.size = s;
-      [t.w, t.h] = SZ[s];
-
+    function morphCw() {
       const cw = $('#cw');
       cw.classList.remove('morph');
       void cw.offsetWidth;
       cw.classList.add('morph');
       setTimeout(() => cw.classList.remove('morph'), 430);
       { const t0 = performance.now(); (function loop() { render(); if (performance.now() - t0 < 520) requestAnimationFrame(loop) })() }
+    }
+
+    // T1/T2/T3 share one card tab; Profile is its own tab, so switching never loses either side's image or texts.
+    let cardTab = null, profTab = null;
+    function swapTab(s) {
+      const t = T();
+      clearTimeout(ct); commit();
+      if (isPip) togglePip(false);
+      if (s === 'Profile') { cardTab = t; tab = profTab || (profTab = mkProfile()) }
+      else { profTab = t; tab = cardTab || mk(s); if (tab.size !== s) return setSize(s) }
+      sk = ''; morphCw(); fit()
+    }
+
+    function setPage(n) {
+      const t = T(); if (!t || !t.pages || t.page === n) return;
+      clearTimeout(ct); commit();
+      if (isPip) togglePip(false);
+      PF.forEach(k => t.pages[t.page][k] = t[k]);
+      t.page = n;
+      PF.forEach(k => t[k] = t.pages[n][k]);
+      sk = ''; $('#file').value = ''; morphCw(); fit();
+      toast(`Page ${n + 1}`)
+    }
+
+    function setSize(s) {
+      const t = T(), old = t.size;
+      if (old === s) return;
+      if (s === 'Profile' || old === 'Profile') return swapTab(s);
+      t.size = s;
+      [t.w, t.h] = SZ[s];
+      morphCw();
 
       if (s === 'T1') {
         t.layers.forEach(l => {
@@ -2430,10 +2556,10 @@
       if (!f) return;
       const im = new Image();
       im.onload = () => {
+        detect(im); // may switch to/from the Profile tab, so pick the target tab afterwards
         const t = T();
         t.img = im;
         prep(t);
-        detect(im);
         fit();
         render();
       };
@@ -2467,7 +2593,12 @@
 
     // One line per bot input, in the bot's field order. Series isn't editable here, so it stays at its off/zero values.
     function copyAll() {
-      const t = T(), P = t.layers.find(l => l.k == 'Print') || t.layers[0], N = t.layers.find(l => l.k == 'Name') || t.layers[1];
+      const t = T();
+      if (t.pages) {
+        const s = [`Profile page ${t.page + 1}`, ...t.layers.map(l => `${l.label || l.k}: "${l.text}" | ${l.x}, ${l.y} | ${l.fs}px ${l.font}${l.it ? ' italic' : ''} | ${l.al} | ${l.hex.toUpperCase()}${l.g2 ? ' > ' + l.g2.toUpperCase() : ''}${l.on ? '' : ' | hidden'}`)].join('\n');
+        return copy(s, 'Copied all values')
+      }
+      const P = t.layers.find(l => l.k == 'Print') || t.layers[0], N = t.layers.find(l => l.k == 'Name') || t.layers[1];
       const hx = l => l.hex.toUpperCase();
       const s = [
         `Coordinates: ${[P.x, P.y, N.x, N.y, 0, 0].join(', ')}`,
@@ -2488,7 +2619,7 @@
       c.toBlob(b => {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(b);
-        a.download = `card-${t.size}.png`;
+        a.download = t.pages ? `profile-page${t.page + 1}.png` : `card-${t.size}.png`;
         a.click()
       })
     }
@@ -2537,9 +2668,10 @@
       sc.fill();
     }
 
+    let pk = 'hex'; // which colour the picker edits: 'hex' (main / gradient top) or 'g2' (gradient bottom)
     function setC() {
       const x = hsv2hex(H, S, V);
-      L().hex = x;
+      L()[pk] = x;
       $('#phex').value = x;
       drawSV();
       render()
@@ -2547,9 +2679,11 @@
 
     function openPick(b) {
       const l = L();
-      [H, S, V] = hex2hsv(l.hex);
+      pk = b.dataset.sw || 'hex';
+      if (pk == 'g2' && !l.g2) l.g2 = hx(hex2rgb(l.hex).map(v => v * .74));
+      [H, S, V] = hex2hsv(l[pk]);
       $('#hue').value = H;
-      $('#phex').value = l.hex;
+      $('#phex').value = l[pk];
       const r = b.getBoundingClientRect(), p = $('#pop');
       p.classList.add('on');
       p.style.left = Math.max(8, Math.min(innerWidth - 228, r.left)) + 'px';
@@ -2568,7 +2702,7 @@
     $('#hue').oninput = e => { H = +e.target.value; setC() };
     $('#phex').oninput = e => {
       if (isHex(e.target.value)) {
-        L().hex = e.target.value;
+        L()[pk] = e.target.value;
         [H, S, V] = hex2hsv(e.target.value);
         $('#hue').value = H;
         drawSV();
